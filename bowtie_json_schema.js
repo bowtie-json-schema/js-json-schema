@@ -6,15 +6,18 @@ import { Validator } from "@cfworker/json-schema";
 import packageJson from "./node_modules/@cfworker/json-schema/package.json" with { type: "json" };
 
 const json_schema_version = packageJson.version;
-// Before 4.5.0 the second argument must be a draft string.
-const [major, minor] = json_schema_version.split(".").map(Number);
-const supportsOptions = major > 4 || (major === 4 && minor >= 5);
 
-const DRAFTS = {
-  "https://json-schema.org/draft/2020-12/schema": "2020-12",
-  "https://json-schema.org/draft/2019-09/schema": "2019-09",
-  "http://json-schema.org/draft-07/schema#": "7",
-  "http://json-schema.org/draft-04/schema#": "4",
+const DIALECTS = {
+  "https://json-schema.org/draft/2020-12/schema": {
+    draft: "2020-12",
+    formatAssertions: false,
+  },
+  "https://json-schema.org/draft/2019-09/schema": {
+    draft: "2019-09",
+    formatAssertions: false,
+  },
+  "http://json-schema.org/draft-07/schema#": { draft: "7" },
+  "http://json-schema.org/draft-04/schema#": { draft: "4" },
 };
 
 const stdio = readline.createInterface({
@@ -45,12 +48,7 @@ const cmds = {
         issues: "https://github.com/cfworker/cfworker/issues",
         source: "https://github.com/cfworker/cfworker",
 
-        dialects: [
-          "https://json-schema.org/draft/2020-12/schema",
-          "https://json-schema.org/draft/2019-09/schema",
-          "http://json-schema.org/draft-07/schema#",
-          "http://json-schema.org/draft-04/schema#",
-        ],
+        dialects: Object.keys(DIALECTS),
         os: os.platform(),
         os_version: os.release(),
         language_version: process.version,
@@ -80,13 +78,7 @@ const cmds = {
     }
 
     try {
-      const draft = DRAFTS[dialect];
-      const validator = new Validator(
-        testCase.schema,
-        supportsOptions && (draft === "2019-09" || draft === "2020-12")
-          ? { draft, formatAssertions: false }
-          : draft,
-      );
+      const validator = new Validator(testCase.schema, DIALECTS[dialect]);
       for (const id in testCase.registry) {
         validator.addSchema(testCase.registry[id], id);
       }
