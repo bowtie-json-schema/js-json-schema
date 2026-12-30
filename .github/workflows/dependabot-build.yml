@@ -18,11 +18,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  # If several Dependabot PRs land close together, only publish the latest.
-  group: dependabot-${{ github.event.workflow_run.event }}-${{ github.event.workflow_run.triggering_actor.login }}
-  cancel-in-progress: true
-
 jobs:
   publish:
     name: Build and Publish
@@ -30,13 +25,17 @@ jobs:
       github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.triggering_actor.login == 'dependabot[bot]'
+    # Skipped runs must not cancel a successful build's publish.
+    concurrency:
+      group: dependabot-publish
+      cancel-in-progress: true
     permissions:
       id-token: write # needed for build provenance attestation
       contents: read # needed for actions/checkout
       attestations: write # needed for build provenance attestation
       packages: write # needed for pushing to ghcr.io
       artifact-metadata: write # needed for build provenance attestation
-    uses: bowtie-json-schema/bowtie/.github/workflows/harness-ci.yml@f5274510531e68fc6f2a6ee18c7540812a804479 # main
+    uses: bowtie-json-schema/bowtie/.github/workflows/harness-ci.yml@546a81fecfedd572e71600ddc552de0612d6459b # main
     with:
       ref: ${{ github.event.workflow_run.head_sha }}
       publish: true
