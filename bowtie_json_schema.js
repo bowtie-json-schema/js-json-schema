@@ -77,7 +77,12 @@ const cmds = {
     }
 
     try {
-      const validator = new Validator(testCase.schema, DRAFTS[dialect]);
+      const draft = DRAFTS[dialect];
+      const options =
+        draft === "2019-09" || draft === "2020-12"
+          ? { formatAssertions: false }
+          : undefined;
+      const validator = new Validator(testCase.schema, draft, options);
       for (const id in testCase.registry) {
         validator.addSchema(testCase.registry[id], id);
       }
