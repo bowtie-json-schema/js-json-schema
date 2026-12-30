@@ -6,6 +6,9 @@ import { Validator } from "@cfworker/json-schema";
 import packageJson from "./node_modules/@cfworker/json-schema/package.json" with { type: "json" };
 
 const json_schema_version = packageJson.version;
+// Before 4.5.0 the second argument must be a draft string.
+const [major, minor] = json_schema_version.split(".").map(Number);
+const supportsOptions = major > 4 || (major === 4 && minor >= 5);
 
 const DRAFTS = {
   "https://json-schema.org/draft/2020-12/schema": "2020-12",
@@ -78,11 +81,12 @@ const cmds = {
 
     try {
       const draft = DRAFTS[dialect];
-      const options =
-        draft === "2019-09" || draft === "2020-12"
-          ? { formatAssertions: false }
-          : undefined;
-      const validator = new Validator(testCase.schema, draft, options);
+      const validator = new Validator(
+        testCase.schema,
+        supportsOptions && (draft === "2019-09" || draft === "2020-12")
+          ? { draft, formatAssertions: false }
+          : draft,
+      );
       for (const id in testCase.registry) {
         validator.addSchema(testCase.registry[id], id);
       }
